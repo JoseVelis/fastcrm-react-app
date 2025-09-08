@@ -3,7 +3,7 @@ import Card from '../components/Card.jsx'
 import { createTemplate, deleteTemplate, listTemplates, updateTemplate } from '../services/templates'
 
 export default function TemplatesPage() {
-  const [items, setItems] = useState(() => listTemplates())
+  const [items, setItems] = useState([])
   const [name, setName] = useState('')
   const [content, setContent] = useState('')
   const [editingId, setEditingId] = useState(null)
@@ -16,7 +16,7 @@ export default function TemplatesPage() {
     setEditingId(null)
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     if (!name.trim() || !content.trim()) {
@@ -26,12 +26,12 @@ export default function TemplatesPage() {
     setLoading(true)
     try {
       if (editingId) {
-        updateTemplate(editingId, { name, content })
-        setItems(listTemplates())
+        await updateTemplate(editingId, { name, content })
       } else {
-        createTemplate({ name, content })
-        setItems(listTemplates())
+        await createTemplate({ name, content })
       }
+      const next = await listTemplates()
+      setItems(next)
       resetForm()
     } finally {
       setLoading(false)
@@ -44,13 +44,20 @@ export default function TemplatesPage() {
     setContent(t.content)
   }
 
-  function handleDelete(id) {
-    deleteTemplate(id)
-    setItems(listTemplates())
+  async function handleDelete(id) {
+    await deleteTemplate(id)
+    const next = await listTemplates()
+    setItems(next)
     if (editingId === id) resetForm()
   }
 
   const isEditing = useMemo(() => Boolean(editingId), [editingId])
+
+  async function load() {
+    setItems(await listTemplates())
+  }
+
+  useMemo(() => { load() }, [])
 
   return (
     <div className="space-y-6">
